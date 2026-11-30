@@ -9,6 +9,7 @@ import {
   isServiceAvailableOnDate,
   normalizeAppointmentType,
   SATURDAY_LAST_START_MIN,
+  SERVICE_RESTRICTED_DATES,
   STORE_CLOSURES,
 } from '@/lib/booking-types'
 
@@ -165,6 +166,14 @@ export function BookingCalendar() {
   const upcomingClosures = useMemo(
     () => STORE_CLOSURES.filter(c => c.to >= todayISO),
     [todayISO]
+  )
+  // Upcoming special days when the chosen service is NOT offered (e.g. no
+  // alterations on Christmas Eve) — shown as a notice under the calendar.
+  const upcomingRestrictions = useMemo(
+    () => form.service
+      ? SERVICE_RESTRICTED_DATES.filter(r => r.date >= todayISO && !r.services.includes(normalizeAppointmentType(form.service)))
+      : [],
+    [todayISO, form.service]
   )
 
   const days = useMemo(() => buildCalendarDays(calYear, calMonth), [calYear, calMonth])
@@ -336,6 +345,11 @@ export function BookingCalendar() {
             {form.service === 'alteration' && (
               <p className="text-amber-300/50 text-xs mt-1">Alterations are available Monday to Friday.</p>
             )}
+            {upcomingRestrictions.map((r) => (
+              <p key={r.date} className="text-amber-300/50 text-xs mt-1">
+                {formatSelectedDate(r.date)} ({r.reason}): Wedding Dress &amp; Tuxedo Fitting only
+              </p>
+            ))}
             {upcomingClosures.map((c) => (
               <p key={c.from} className="text-amber-300/50 text-xs mt-1">
                 {c.from === c.to
