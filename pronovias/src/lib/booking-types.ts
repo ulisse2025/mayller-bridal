@@ -111,6 +111,10 @@ export const STORE_CLOSURES: StoreClosure[] = [
   { from: '2026-07-21', to: '2026-07-31', reason: 'Summer vacation' },
   // Thanksgiving 2026 — closed Thursday Nov 26 only; reopen Friday Nov 27.
   { from: '2026-11-26', to: '2026-11-26', reason: 'Thanksgiving' },
+  // Christmas 2026 — closed Friday Dec 25 only; reopen Saturday Dec 26.
+  { from: '2026-12-25', to: '2026-12-25', reason: 'Christmas' },
+  // New Year's Day 2027 — closed Friday Jan 1 only; reopen Saturday Jan 2.
+  { from: '2027-01-01', to: '2027-01-01', reason: "New Year's Day" },
 ];
 
 /**
