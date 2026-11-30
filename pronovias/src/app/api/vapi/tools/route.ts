@@ -21,6 +21,7 @@ import {
   normalizeAppointmentType,
   formatDate,
   getStoreClosure,
+  getServiceRestriction,
   isServiceAvailableOnDate,
   isSaturdayDate,
   STORE_PHONE,
@@ -235,6 +236,10 @@ async function handleCheckAvailability(args: Record<string, string>): Promise<st
       // Saturday: we only take wedding dress consultations and tuxedo
       // fittings (single source of truth: SATURDAY_SERVICES in booking-types.ts).
       if (!isServiceAvailableOnDate(normalizedDate, type)) {
+        const restriction = getServiceRestriction(normalizedDate);
+        if (restriction) {
+          return `Today is ${today}. On ${formatDate(normalizedDate)} (${restriction.reason}) we only offer wedding dress consultations and tuxedo fittings, so a ${config.label} is not available that day. Would you like to choose another day?`;
+        }
         return `Today is ${today}. On Saturdays we only offer wedding dress consultations and tuxedo fittings, so a ${config.label} is not available on ${formatDate(normalizedDate)}. We can book that Monday through Friday. Which weekday works for you?`;
       }
 
@@ -329,6 +334,10 @@ async function handleCreateBooking(
   // SATURDAY_SERVICES in booking-types.ts).
   if (!isServiceAvailableOnDate(date, type)) {
     console.warn('[create_booking] Service not offered on this weekday:', type, date);
+    const restriction = getServiceRestriction(date);
+    if (restriction) {
+      return `I am sorry, on ${formatDate(date)} (${restriction.reason}) we only offer wedding dress consultations and tuxedo fittings, so a ${config.label} is not available that day. Would you like to choose another day?`;
+    }
     return `I am sorry, on Saturdays we only offer wedding dress consultations and tuxedo fittings. A ${config.label} can be booked Monday through Friday. Which weekday works best for you?`;
   }
 
@@ -607,10 +616,15 @@ async function handleRescheduleBooking(
             ? `I'm so sorry, but our boutique is ${closureText(cl)}. We reopen on ${formatDate(nextDayISO(cl.to))}. Would you like to pick a date before or after our closure?`
             : `I'm sorry, but we're closed on ${formatDate(newDate)}. Would you like to choose a different date?`;
         }
-        case 'service-not-available':
+        case 'service-not-available': {
+          const restriction = getServiceRestriction(newDate);
+          if (restriction) {
+            return `I am sorry, on ${formatDate(newDate)} (${restriction.reason}) we only offer wedding dress consultations and tuxedo fittings, so that appointment cannot be moved to that day. Would you like to choose another day?`;
+          }
           return isSaturdayDate(newDate)
             ? `I am sorry, on Saturdays we only offer wedding dress consultations and tuxedo fittings. That appointment can be moved to any day Monday through Friday. Which weekday works for you?`
             : `I am sorry, that appointment cannot be booked on ${formatDate(newDate)}. Would you like to choose a different date?`;
+        }
         case 'invalid-time':
           return `That time is outside our business hours (10:00 AM to 6:00 PM Eastern Monday through Friday, 10:00 AM to 2:00 PM on Saturday). What time within those hours works for you?`;
         default:

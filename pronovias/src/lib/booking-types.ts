@@ -80,15 +80,40 @@ export function isSaturdayDate(date: string): boolean {
   return dayOfWeekFor(date) === 6;
 }
 
+// ── Special days with limited services (single source of truth) ─
+// Days when the store is OPEN but only some services can be booked — e.g.
+// Christmas Eve: wedding dress and tuxedo only, no alterations. Used by the
+// website (booking-calendar.tsx + /api/book) and Sofia (vapi-calendar.ts +
+// /api/vapi/tools) through isServiceAvailableOnDate. To add one, append an
+// entry here. Dates are ET, YYYY-MM-DD.
+export interface ServiceRestriction {
+  date: string;               // YYYY-MM-DD (ET)
+  services: AppointmentType[]; // the ONLY services bookable that day
+  reason: string;             // human-readable (customer message / UI)
+}
+
+export const SERVICE_RESTRICTED_DATES: ServiceRestriction[] = [
+  // Christmas Eve 2026 (Thursday) — wedding dress and tuxedo only, no alterations.
+  { date: '2026-12-24', services: ['wedding_consultation', 'tuxedo_fitting'], reason: 'Christmas Eve' },
+];
+
+/** The special-day restriction for this ET date, or null. */
+export function getServiceRestriction(date: string): ServiceRestriction | null {
+  return SERVICE_RESTRICTED_DATES.find(r => r.date === date) ?? null;
+}
+
 /**
  * Can this appointment type be booked on this date?
- * Only rule today: Saturday accepts SATURDAY_SERVICES only. Opening hours,
+ * Rules: a special day in SERVICE_RESTRICTED_DATES accepts only its listed
+ * services; Saturday accepts SATURDAY_SERVICES only. Opening hours,
  * closures and slot availability are checked separately.
  */
 export function isServiceAvailableOnDate(
   date: string,
   type: AppointmentType,
 ): boolean {
+  const restriction = getServiceRestriction(date);
+  if (restriction && !restriction.services.includes(type)) return false;
   if (!isSaturdayDate(date)) return true;
   return SATURDAY_SERVICES.includes(type);
 }

@@ -22,7 +22,7 @@ import nodemailer from 'nodemailer'
 import { createBookingEvent, isSlotBusyOnCalendar } from '@/lib/google-calendar'
 import { reserveSlot, releaseSlot, updateBookingExternalRef } from '@/lib/bookings'
 import { sendConfirmationSMS } from '@/lib/notifications'
-import { getStoreClosure, isServiceAvailableOnDate } from '@/lib/booking-types'
+import { getServiceRestriction, getStoreClosure, isServiceAvailableOnDate } from '@/lib/booking-types'
 import type { BookingResult } from '@/lib/booking-types'
 import { attributionFromUnknown } from '@/lib/attribution'
 
@@ -209,6 +209,13 @@ export async function POST(req: NextRequest) {
     //     stale page or a direct POST cannot book an alteration on a Saturday.
     //     Single source of truth: SATURDAY_SERVICES in booking-types.ts.
     if (!isServiceAvailableOnDate(date, svc.appointmentType)) {
+      const restriction = getServiceRestriction(date)
+      if (restriction) {
+        return NextResponse.json(
+          { error: `On ${formatDate(date)} (${restriction.reason}) we only offer Wedding Dress consultations and Tuxedo Fittings. Please choose another day for your ${svc.label} appointment.` },
+          { status: 400 },
+        )
+      }
       return NextResponse.json(
         { error: `On Saturdays we only offer Wedding Dress consultations and Tuxedo Fittings. Please choose a weekday for your ${svc.label} appointment.` },
         { status: 400 },
