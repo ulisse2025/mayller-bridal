@@ -17,6 +17,7 @@ import {
   parseTime,
   formatTime,
   getLunchBreak,
+  getCloseMinForDate,
   isStoreClosed,
   isServiceAvailableOnDate,
   SATURDAY_LAST_START_MIN,
@@ -162,7 +163,10 @@ export async function getAvailableSlots(
   // Generate all possible slots — also using Eastern Time
   const available: string[] = [];
   let currentMin = BUSINESS_HOURS.start * 60; // minutes since midnight ET
-  const endMin = BUSINESS_HOURS.end * 60;
+  // Normal close 6:00 PM, or an early close on special days (e.g. Christmas
+  // Eve 1:00 PM — single source of truth: SPECIAL_HOURS in booking-types.ts).
+  // Every slot must END by endMin.
+  const endMin = getCloseMinForDate(date);
   // Saturday (day 6): accept bookings only up to a 2:00 PM start, not beyond.
   const lastStartMin = dayOfWeek === 6 ? SATURDAY_LAST_START_MIN : endMin - config.duration;
   // Lunch break (seasonal — single source of truth in booking-types.ts):
@@ -597,6 +601,7 @@ export async function rescheduleBookingById(
     | 'invalid-time'
     | 'closed'
     | 'service-not-available'
+    | 'early-close'
     | 'error';
   customerName?: string;
   customerPhone?: string;
@@ -671,6 +676,11 @@ export async function rescheduleBookingById(
     if (newDow === 6 && (parsed.hours * 60 + parsed.minutes) > SATURDAY_LAST_START_MIN) {
       return { success: false, reason: 'invalid-time' };
     }
+  }
+  // Early close (e.g. Christmas Eve 1:00 PM): the moved appointment must END
+  // by closing time (single source of truth: SPECIAL_HOURS in booking-types.ts).
+  if (parsed.hours * 60 + parsed.minutes + config.duration > getCloseMinForDate(newDate)) {
+    return { success: false, reason: 'early-close' };
   }
   // Lunch break (seasonal): the new slot must not overlap it.
   {

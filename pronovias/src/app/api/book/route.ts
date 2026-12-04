@@ -22,7 +22,7 @@ import nodemailer from 'nodemailer'
 import { createBookingEvent, isSlotBusyOnCalendar } from '@/lib/google-calendar'
 import { reserveSlot, releaseSlot, updateBookingExternalRef } from '@/lib/bookings'
 import { sendConfirmationSMS } from '@/lib/notifications'
-import { getServiceRestriction, getStoreClosure, isServiceAvailableOnDate } from '@/lib/booking-types'
+import { getServiceRestriction, getSpecialHours, getStoreClosure, isServiceAvailableOnDate, parseTime, formatMinLabel } from '@/lib/booking-types'
 import type { BookingResult } from '@/lib/booking-types'
 import { attributionFromUnknown } from '@/lib/attribution'
 
@@ -220,6 +220,24 @@ export async function POST(req: NextRequest) {
         { error: `On Saturdays we only offer Wedding Dress consultations and Tuxedo Fittings. Please choose a weekday for your ${svc.label} appointment.` },
         { status: 400 },
       )
+    }
+
+    // 1d. Early close (e.g. Christmas Eve 10 AM - 1 PM): the appointment must
+    //     END by closing time. Backend guard for stale pages / direct POSTs.
+    //     Single source of truth: SPECIAL_HOURS in booking-types.ts.
+    const special = getSpecialHours(date)
+    if (special) {
+      let startMin = -1
+      try {
+        const t = parseTime(String(time))
+        startMin = t.hours * 60 + t.minutes
+      } catch { /* invalid time -> rejected below */ }
+      if (!(startMin >= 0) || startMin + svc.duration > special.closeMin) {
+        return NextResponse.json(
+          { error: `On ${formatDate(date)} (${special.reason}) we are open from 10:00 AM to ${formatMinLabel(special.closeMin)} only, and your ${svc.label} appointment must end by ${formatMinLabel(special.closeMin)}. Please choose an earlier time or another day.` },
+          { status: 400 },
+        )
+      }
     }
 
     // 2. REALTIME freebusy double-check (covers race with Sofia)

@@ -22,6 +22,9 @@ import {
   formatDate,
   getStoreClosure,
   getServiceRestriction,
+  getSpecialHours,
+  specialHoursText,
+  SPECIAL_HOURS,
   isServiceAvailableOnDate,
   isSaturdayDate,
   STORE_PHONE,
@@ -172,6 +175,12 @@ function extractCallerPhone(body: unknown): string | null {
  * Returns the current date and time in Eastern Time.
  * Sofia should call this at the start of every conversation.
  */
+/** Upcoming early-close days (SPECIAL_HOURS), appended to the business-hours text. */
+function specialHoursNote(todayISO: string): string {
+  const upcoming = SPECIAL_HOURS.filter(h => h.date >= todayISO);
+  return upcoming.length ? ' Special hours: ' + upcoming.map(h => specialHoursText(h) + '.').join(' ') : '';
+}
+
 function handleGetCurrentDatetime(): string {
   const isoDate = todayET();
   const humanDate = nowET();
@@ -179,7 +188,8 @@ function handleGetCurrentDatetime(): string {
   return (
     `Current date and time in Eastern Time: ${humanDate}. ` +
     `ISO date for booking requests: ${isoDate}. ` +
-    `Business hours: Monday-Friday 10:00 AM to 6:00 PM, Saturday 10:00 AM to 2:00 PM (last Saturday appointment starts at 2:00 PM), Eastern.`
+    `Business hours: Monday-Friday 10:00 AM to 6:00 PM, Saturday 10:00 AM to 2:00 PM (last Saturday appointment starts at 2:00 PM), Eastern.` +
+    specialHoursNote(isoDate)
   );
 }
 
@@ -250,7 +260,17 @@ async function handleCheckAvailability(args: Record<string, string>): Promise<st
       if (!BUSINESS_HOURS.openDays.includes(dow as (typeof BUSINESS_HOURS.openDays)[number])) {
         return `Today is ${today}. We are closed on Sundays. Our boutique is open Monday through Friday, 10:00 AM to 6:00 PM, and Saturday, 10:00 AM to 2:00 PM. Would you like to try a different day?`;
       }
+      const special = getSpecialHours(normalizedDate);
+      if (special) {
+        return `Today is ${today}. ${specialHoursText(special)}. Unfortunately we have no available slots left that morning for a ${config.label}. Would you like to try another date?`;
+      }
       return `Today is ${today}. Unfortunately we have no available slots on ${formatDate(normalizedDate)} for a ${config.label}. Would you like to try another date?`;
+    }
+
+    // Early-close day (e.g. Christmas Eve): say so before listing the slots.
+    const specialDay = getSpecialHours(normalizedDate);
+    if (specialDay) {
+      return `Today is ${todayET()}. ${specialHoursText(specialDay)}. For a ${config.label} that day we have ${slots.length} time${slots.length === 1 ? '' : 's'} available: ${slots.join(', ')}. Which time works best for you?`;
     }
 
     // Voice-friendly: show all slots, grouped by morning/afternoon when many
@@ -378,6 +398,14 @@ async function handleCreateBooking(
   const ampm = parsedHours >= 12 ? 'PM' : 'AM';
   const timeKey = h12 + ':' + parsedMinutes.toString().padStart(2, '0') + ' ' + ampm;
   const availableSlots = await getAvailableSlots(date, type);
+  // Early-close day: explain the reduced hours instead of "no longer available".
+  {
+    const special = getSpecialHours(date);
+    if (special && parsedHours * 60 + parsedMinutes + config.duration > special.closeMin) {
+      console.warn('[create_booking] Slot ends after early close:', timeKey, special.reason);
+      return `I'm sorry, ${specialHoursText(special)}. A ${config.label} at ${time} would end too late. ${availableSlots.length ? 'The times still open that morning are: ' + availableSlots.join(', ') + '. Which one works for you?' : 'Would you like to choose another day?'}`;
+    }
+  }
   if (!availableSlots.includes(timeKey)) {
     console.warn('[create_booking] Slot unavailable:', timeKey, 'available:', availableSlots);
     return "I'm sorry, but " + time + ' on ' + formatDate(date) + ' is no longer available for a ' + config.label + '. Would you like me to check what times are still open?';
@@ -625,6 +653,12 @@ async function handleRescheduleBooking(
             ? `I am sorry, on Saturdays we only offer wedding dress consultations and tuxedo fittings. That appointment can be moved to any day Monday through Friday. Which weekday works for you?`
             : `I am sorry, that appointment cannot be booked on ${formatDate(newDate)}. Would you like to choose a different date?`;
         }
+        case 'early-close': {
+          const special = getSpecialHours(newDate);
+          return special
+            ? `I'm sorry, ${specialHoursText(special)}, so that appointment cannot be moved to ${newTime}. Would you like me to check the morning times that are still open, or another day?`
+            : `I'm sorry, that time is too late on ${formatDate(newDate)}. Would you like to choose an earlier time?`;
+        }
         case 'invalid-time':
           return `That time is outside our business hours (10:00 AM to 6:00 PM Eastern Monday through Friday, 10:00 AM to 2:00 PM on Saturday). What time within those hours works for you?`;
         default:
@@ -751,7 +785,7 @@ export async function POST(req: NextRequest) {
             messages: [
               {
                 role: 'system',
-                content: `Today's date is ${currentDateTime}. ISO date: ${isoDate}. Business hours: Monday-Friday 10:00 AM to 6:00 PM, Saturday 10:00 AM to 2:00 PM (last Saturday appointment starts at 2:00 PM), Eastern Time.`,
+                content: `Today's date is ${currentDateTime}. ISO date: ${isoDate}. Business hours: Monday-Friday 10:00 AM to 6:00 PM, Saturday 10:00 AM to 2:00 PM (last Saturday appointment starts at 2:00 PM), Eastern Time.${specialHoursNote(isoDate)}`,
               },
             ],
           },
