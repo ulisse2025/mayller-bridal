@@ -5,6 +5,7 @@ const EXPLORE = [
   { href: '/alteration', label: 'Alterations' },
   { href: '/events', label: 'Events' },
   { href: '/about', label: 'About Us' },
+  { href: '/faq', label: 'FAQ' },
   { href: '/contact', label: 'Contact' },
 ]
 
