@@ -4,12 +4,15 @@ import { useState, useMemo, useCallback } from 'react'
 import { captureAttribution, readAttribution, trackBookingCompleted } from '@/lib/attribution'
 import { cn } from '@/lib/utils'
 import {
+  formatMinLabel,
+  getCloseMinForDate,
   getLunchBreak,
   isStoreClosed,
   isServiceAvailableOnDate,
   normalizeAppointmentType,
   SATURDAY_LAST_START_MIN,
   SERVICE_RESTRICTED_DATES,
+  SPECIAL_HOURS,
   STORE_CLOSURES,
 } from '@/lib/booking-types'
 
@@ -46,7 +49,10 @@ function getSlotsForService(service: string, dateISO: string): { am: string[]; p
   const lunch = getLunchBreak(dateISO)
   const am: string[] = []
   const pm: string[] = []
-  for (let start = OPEN_MIN; start + duration <= CLOSE_MIN; start += 30) {
+  // Early close on special days (e.g. Christmas Eve 1:00 PM): every slot must
+  // END by closing time. Single source of truth: SPECIAL_HOURS in booking-types.ts.
+  const closeMin = dateISO ? Math.min(CLOSE_MIN, getCloseMinForDate(dateISO)) : CLOSE_MIN
+  for (let start = OPEN_MIN; start + duration <= closeMin; start += 30) {
     // No slot may overlap the lunch break (empty window today = never skips).
     if (lunch.endMin > lunch.startMin && start < lunch.endMin && start + duration > lunch.startMin) continue
     // Morning / afternoon split is purely visual: noon.
@@ -174,6 +180,12 @@ export function BookingCalendar() {
       ? SERVICE_RESTRICTED_DATES.filter(r => r.date >= todayISO && !r.services.includes(normalizeAppointmentType(form.service)))
       : [],
     [todayISO, form.service]
+  )
+
+  // Upcoming early-close days (e.g. Christmas Eve 10 AM - 1 PM) — notice under the calendar.
+  const upcomingSpecialHours = useMemo(
+    () => SPECIAL_HOURS.filter(h => h.date >= todayISO),
+    [todayISO]
   )
 
   const days = useMemo(() => buildCalendarDays(calYear, calMonth), [calYear, calMonth])
@@ -348,6 +360,11 @@ export function BookingCalendar() {
             {upcomingRestrictions.map((r) => (
               <p key={r.date} className="text-amber-300/50 text-xs mt-1">
                 {formatSelectedDate(r.date)} ({r.reason}): Wedding Dress &amp; Tuxedo Fitting only
+              </p>
+            ))}
+            {upcomingSpecialHours.map((h) => (
+              <p key={`hours-${h.date}`} className="text-amber-300/50 text-xs mt-1">
+                {formatSelectedDate(h.date)} ({h.reason}): open 10:00 AM to {formatMinLabel(h.closeMin)} only
               </p>
             ))}
             {upcomingClosures.map((c) => (

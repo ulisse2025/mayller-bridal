@@ -118,6 +118,50 @@ export function isServiceAvailableOnDate(
   return SATURDAY_SERVICES.includes(type);
 }
 
+// ── Special opening hours (early close) ───────────────────────
+// Days when the store is OPEN but closes EARLY. Every appointment must END by
+// closeMin (a 90-min Wedding Dress at 11:30 AM ends at 1:00 PM = OK; at
+// 12:00 PM it would end at 1:30 PM = not offered). Used by the website
+// (booking-calendar.tsx + /api/book) and Sofia (vapi-calendar.ts +
+// /api/vapi/tools) through getCloseMinForDate. To add one, append an entry.
+// Dates are ET, YYYY-MM-DD; closeMin = minutes since midnight ET.
+export interface SpecialHours {
+  date: string;     // YYYY-MM-DD (ET)
+  closeMin: number; // store closes at this time (minutes since midnight ET)
+  reason: string;   // human-readable (customer message / UI)
+}
+
+export const SPECIAL_HOURS: SpecialHours[] = [
+  // Christmas Eve 2026 (Thursday) — open 10:00 AM to 1:00 PM only, closed in the afternoon.
+  { date: '2026-12-24', closeMin: 13 * 60, reason: 'Christmas Eve' },
+];
+
+/** The early-close rule for this ET date, or null. */
+export function getSpecialHours(date: string): SpecialHours | null {
+  return SPECIAL_HOURS.find(h => h.date === date) ?? null;
+}
+
+/** Closing time (minutes since midnight ET) for this date: early close or the normal 6:00 PM. */
+export function getCloseMinForDate(date: string): number {
+  const special = getSpecialHours(date);
+  return special ? Math.min(special.closeMin, BUSINESS_HOURS.end * 60) : BUSINESS_HOURS.end * 60;
+}
+
+/** "1:00 PM" style label for minutes since midnight. */
+export function formatMinLabel(min: number): string {
+  let h = Math.floor(min / 60);
+  const m = min % 60;
+  const ap = h >= 12 ? 'PM' : 'AM';
+  if (h > 12) h -= 12;
+  if (h === 0) h = 12;
+  return `${h}:${String(m).padStart(2, '0')} ${ap}`;
+}
+
+/** Sentence for Sofia / messages, e.g. "On Thursday, December 24, 2026 (Christmas Eve) we are open from 10:00 AM to 1:00 PM only". */
+export function specialHoursText(h: SpecialHours): string {
+  return `On ${formatDate(h.date)} (${h.reason}) we are open from ${formatMinLabel(BUSINESS_HOURS.start * 60)} to ${formatMinLabel(h.closeMin)} only, and every appointment must end by ${formatMinLabel(h.closeMin)}`;
+}
+
 // ── Store closures (vacations / holidays) ─────────────────────
 // Reusable list of date ranges when the store is CLOSED — no bookings
 // accepted on the website OR via Sofia. Both endpoints (from/to) are
