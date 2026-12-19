@@ -23,6 +23,19 @@ consequence to watch for.
 
 ---
 
+## 2026-12-19 — In-store TV dashboard as a static page (/tv.html)
+**Decision**: the living-room/atelier TV dashboard (clock, weather, Mayller agenda) is a
+single static file `pronovias/public/tv.html`, not a Next.js route. Calendar data comes from
+a Google Apps Script web app (owner's account) whose `/exec` URL is passed in the URL hash
+(`/tv.html#cal=...`), set only in the TV's kiosk app. Weather from Open-Meteo (no key).
+**Why**: zero coupling with the booking system (no API route, no env vars, no Postgres or
+service-account access), so it cannot affect bookings. The hash is never sent to the server,
+and the feed returns only title + time (no phone, email or notes).
+**Consequence**: changes to the dashboard touch only this file. Don't add the calendar URL to
+the repo (public). If the Apps Script feed is redeployed, its URL changes: update it on the TV.
+
+---
+
 ## Standing decisions (the architecture as it stands today)
 
 ## Postgres is the registry of record; Google Calendar is the visible mirror
