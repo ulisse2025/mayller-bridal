@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Mayller TV Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0a09;
+    --panel: rgba(255, 248, 235, 0.035);
+    --line: rgba(255, 248, 235, 0.09);
+    --ivory: #f3ece0;
+    --muted: rgba(243, 236, 224, 0.55);
+    --faint: rgba(243, 236, 224, 0.32);
+    --gold: #c9a96e;
+    --rose: #c98f8f;
+    --serif: 'Cormorant Garamond', Georgia, serif;
+    --sans: 'Inter', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ivory); font-family: var(--sans); cursor: none; }
+  body {
+    background:
+      radial-gradient(ellipse 70% 60% at 15% 10%, rgba(201, 169, 110, 0.07), transparent 60%),
+      radial-gradient(ellipse 60% 60% at 95% 100%, rgba(201, 143, 143, 0.05), transparent 60%),
+      var(--bg);
+  }
+  #app {
+    position: absolute; inset: 3.2vw 3.6vw;
+    display: grid; grid-template-columns: 1.25fr 1fr; gap: 3.2vw;
+    transition: transform 4s ease, opacity 2s ease;
+  }
+  .left { display: flex; flex-direction: column; min-height: 0; }
+  .brand { font-family: var(--serif); font-size: 1.15vw; letter-spacing: 0.45em; text-transform: uppercase; color: var(--gold); }
+  .clock { font-family: var(--serif); font-weight: 300; font-size: 12.5vw; line-height: 0.95; letter-spacing: -0.02em; margin-top: 1.2vw; font-variant-numeric: lining-nums tabular-nums; }
+  .clock .ampm { font-size: 2.6vw; letter-spacing: 0.08em; margin-left: 0.8vw; color: var(--muted); font-weight: 400; }
+  .date { font-family: var(--serif); font-size: 3.1vw; font-weight: 400; color: var(--ivory); margin-top: 0.6vw; text-transform: capitalize; }
+  .date small { display: block; font-family: var(--sans); font-size: 1vw; color: var(--faint); letter-spacing: 0.2em; text-transform: uppercase; margin-top: 0.6vw; }
+
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.6vw; margin-top: 2.4vw; }
+  .day { border: 1px solid var(--line); border-radius: 0.8vw; padding: 0.9vw 0.4vw 0.8vw; text-align: center; background: var(--panel); }
+  .day .wd { font-size: 0.85vw; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+  .day .dn { font-family: var(--serif); font-size: 2.3vw; line-height: 1.15; }
+  .day .dots { height: 0.55vw; display: flex; gap: 0.25vw; justify-content: center; margin-top: 0.2vw; }
+  .day .dots i { width: 0.45vw; height: 0.45vw; border-radius: 50%; background: var(--gold); }
+  .day .dots i.rose { background: var(--rose); }
+  .day .dots b { font-size: 0.7vw; font-weight: 500; color: var(--gold); line-height: 0.55vw; }
+  .day.today { border-color: rgba(201, 169, 110, 0.6); background: rgba(201, 169, 110, 0.1); }
+  .day.today .wd { color: var(--gold); }
+  .day.weekend .wd { color: var(--faint); }
+
+  .weather { margin-top: auto; display: grid; grid-template-columns: auto 1fr; gap: 2.4vw; align-items: end; padding-top: 2vw; }
+  .now { display: flex; align-items: center; gap: 1.2vw; }
+  .now .ico { font-size: 4.6vw; line-height: 1; }
+  .now .temp { font-family: var(--serif); font-size: 6vw; line-height: 0.9; font-weight: 300; }
+  .now .temp .u { font-size: 2vw; color: var(--muted); position: relative; top: -2.6vw; margin-left: 0.2vw; }
+  .now .desc { font-size: 1.05vw; color: var(--muted); margin-top: 0.9vw; line-height: 1.5; }
+  .now .desc strong { display: block; color: var(--ivory); font-weight: 500; font-size: 1.2vw; }
+  .forecast { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5vw; }
+  .fc { text-align: center; padding: 0.7vw 0.2vw; border-radius: 0.7vw; background: var(--panel); border: 1px solid var(--line); }
+  .fc .wd { font-size: 0.8vw; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .fc .ico { font-size: 1.9vw; margin: 0.35vw 0; }
+  .fc .hl { font-size: 1vw; } .fc .hl span { color: var(--faint); margin-left: 0.3vw; }
+  .fc .pp { font-size: 0.75vw; color: #8fb3c9; margin-top: 0.2vw; min-height: 1vw; }
+
+  .right { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); padding-left: 3.2vw; }
+  .agenda-h { display: flex; justify-content: space-between; align-items: baseline; }
+  .agenda-h h2 { font-family: var(--serif); font-weight: 400; font-size: 2.6vw; }
+  .legend { display: flex; gap: 1.2vw; font-size: 0.85vw; color: var(--muted); }
+  .legend i { display: inline-block; width: 0.6vw; height: 0.6vw; border-radius: 50%; margin-right: 0.4vw; background: var(--gold); }
+  .legend i.rose { background: var(--rose); }
+  .agenda { flex: 1; min-height: 0; overflow: hidden; margin-top: 1.4vw;
+    -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent); mask-image: linear-gradient(to bottom, #000 82%, transparent); }
+  .group { margin-bottom: 1.5vw; }
+  .group h3 { font-size: 0.9vw; letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); font-weight: 500; padding-bottom: 0.6vw; border-bottom: 1px solid var(--line); margin-bottom: 0.4vw; }
+  .group h3 span { color: var(--faint); margin-left: 0.6vw; letter-spacing: 0.1em; }
+  .ev { display: grid; grid-template-columns: 5.6vw 0.25vw 1fr auto; gap: 1vw; align-items: center; padding: 0.75vw 0; }
+  .ev .t { font-size: 1.25vw; font-variant-numeric: tabular-nums; color: var(--ivory); }
+  .ev .t small { display: block; font-size: 0.85vw; color: var(--faint); }
+  .ev .bar { align-self: stretch; border-radius: 1vw; background: var(--gold); }
+  .ev.rose .bar { background: var(--rose); }
+  .ev .who { font-size: 1.45vw; font-weight: 400; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ev .svc { font-size: 0.95vw; color: var(--muted); letter-spacing: 0.04em; margin-top: 0.15vw; }
+  .ev .badge { font-size: 0.8vw; letter-spacing: 0.12em; text-transform: uppercase; padding: 0.35vw 0.7vw; border-radius: 2vw; border: 1px solid rgba(201, 169, 110, 0.5); color: var(--gold); white-space: nowrap; }
+  .ev .badge.live { background: var(--gold); color: #1a150d; border-color: var(--gold); font-weight: 600; }
+  .ev.past { opacity: 0.35; }
+  .empty { font-family: var(--serif); font-size: 1.6vw; color: var(--muted); font-style: italic; padding: 0.8vw 0; }
+
+  .status { position: fixed; right: 1.4vw; bottom: 1vw; font-size: 0.7vw; color: var(--faint); letter-spacing: 0.1em; }
+  .status.warn { color: #d9a066; }
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="left">
+    <div class="brand">Mayller · Bridal Italian Style</div>
+    <div class="clock" id="clock">--:--</div>
+    <div class="date" id="date"></div>
+    <div class="week" id="week"></div>
+    <div class="weather">
+      <div class="now" id="now"></div>
+      <div class="forecast" id="forecast"></div>
+    </div>
+  </section>
+  <section class="right">
+    <div class="agenda-h">
+      <h2 id="agendaTitle">Agenda</h2>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="agenda" id="agenda"></div>
+  </section>
+</div>
+<div class="status" id="status"></div>
+
+<script>
+(function () {
+  // ---------- Config (override with #cal=...&lang=en&h=12&units=c) ----------
+  const params = new URLSearchParams((location.hash || '').slice(1) + '&' + location.search.slice(1));
+  const CFG = {
+    cal: params.get('cal') || '',
+    lang: params.get('lang') || 'it',
+    hour12: params.get('h') === '12',
+    units: params.get('units') === 'c' ? 'c' : 'f',
+    lat: parseFloat(params.get('lat')) || 40.3415,   // Reading, PA 19610
+    lon: parseFloat(params.get('lon')) || -75.9746,
+    place: params.get('place') || 'Reading, PA',
+    tz: 'America/New_York',
+  };
+  const demo = !CFG.cal;
+  const locale = CFG.lang === 'en' ? 'en-US' : 'it-IT';
+
+  const T = {
+    it: { agenda: 'Agenda', today: 'Oggi', tomorrow: 'Domani', none: 'Nessun appuntamento oggi', noneAll: 'Nessun appuntamento nei prossimi giorni',
+          now: 'In corso', inMin: 'tra {n} min', allDay: 'Tutto il giorno', feels: 'Percepita', wind: 'Vento', hum: 'Umidità',
+          appts: 'Appuntamenti', deliv: 'Consegne', demo: 'DEMO · dati di esempio', offline: 'Calendario non aggiornato', week: 'Settimana' },
+    en: { agenda: 'Agenda', today: 'Today', tomorrow: 'Tomorrow', none: 'No appointments today', noneAll: 'No upcoming appointments',
+          now: 'Now', inMin: 'in {n} min', allDay: 'All day', feels: 'Feels like', wind: 'Wind', hum: 'Humidity',
+          appts: 'Appointments', deliv: 'Deliveries', demo: 'DEMO · sample data', offline: 'Calendar not updated', week: 'Week' },
+  }[CFG.lang === 'en' ? 'en' : 'it'];
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dayKey = (d) => d.toLocaleDateString('en-CA', { timeZone: CFG.tz });
+  const fmtTime = (d) => d.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', hour12: CFG.hour12, timeZone: CFG.tz });
+
+  let events = [];
+  let weather = null;
+  let calOk = true;
+
+  // ---------- Clock ----------
+  function renderClock() {
+    const now = new Date();
+    const parts = new Intl.DateTimeFormat(locale, { hour: CFG.hour12 ? 'numeric' : '2-digit', minute: '2-digit', hour12: CFG.hour12, timeZone: CFG.tz }).formatToParts(now);
+    const hm = parts.filter((p) => p.type !== 'dayPeriod' && p.type !== 'literal' || p.value === ':').map((p) => p.value).join('').replace(/\s/g, '');
+    const ap = parts.find((p) => p.type === 'dayPeriod');
+    $('clock').innerHTML = esc(hm) + (ap ? '<span class="ampm">' + esc(ap.value) + '</span>' : '');
+    const weekNo = isoWeek(now);
+    $('date').innerHTML = esc(now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: CFG.tz })) +
+      '<small>' + now.toLocaleDateString(locale, { year: 'numeric', timeZone: CFG.tz }) + ' · ' + T.week + ' ' + weekNo + ' · ' + esc(CFG.place) + '</small>';
+  }
+  function isoWeek(d) {
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n);
+    return Math.ceil(((t - new Date(Date.UTC(t.getUTCFullYear(), 0, 1))) / 86400000 + 1) / 7);
+  }
+
+  // ---------- Week strip ----------
+  function renderWeek() {
+    const today = new Date();
+    let html = '';
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today.getTime() + i * 86400000);
+      const k = dayKey(d);
+      const dayEvents = events.filter((e) => dayKey(new Date(e.start)) === k);
+      const wdNum = new Date(k + 'T12:00:00').getDay();
+      let dots = '';
+      if (dayEvents.length > 4) dots = '<b>' + dayEvents.length + '</b>';
+      else dots = dayEvents.map((e) => '<i class="' + (e.color === 'rose' ? 'rose' : '') + '"></i>').join('');
+      html += '<div class="day' + (i === 0 ? ' today' : '') + (wdNum === 0 || wdNum === 6 ? ' weekend' : '') + '">' +
+        '<div class="wd">' + esc(d.toLocaleDateString(locale, { weekday: 'short', timeZone: CFG.tz }).replace('.', '')) + '</div>' +
+        '<div class="dn">' + d.toLocaleDateString(locale, { day: 'numeric', timeZone: CFG.tz }) + '</div>' +
+        '<div class="dots">' + dots + '</div></div>';
+    }
+    $('week').innerHTML = html;
+  }
+
+  // ---------- Agenda ----------
+  function parseTitle(t) {
+    t = String(t || '').replace(/^Mayller\s+Bridal\s*[-–—]\s*/i, '').trim();
+    const parts = t.split(/\s+[-–—]\s+/);
+    if (parts.length >= 2) return { svc: parts[0], who: parts.slice(1).join(' · ') };
+    return { svc: '', who: t };
+  }
+  function renderAgenda() {
+    $('agendaTitle').textContent = T.agenda;
+    $('legend').innerHTML = '<span><i></i>' + T.appts + '</span><span><i class="rose"></i>' + T.deliv + '</span>';
+    const now = new Date();
+    const todayK = dayKey(now);
+    const tomorrowK = dayKey(new Date(now.getTime() + 86400000));
+    const groups = new Map();
+    groups.set(todayK, []);
+    events.forEach((e) => {
+      const k = dayKey(new Date(e.start));
+      if (k < todayK) { if (new Date(e.end) > now) groups.get(todayK).push(e); return; }
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(e);
+    });
+    let nextFound = false;
+    let html = '';
+    let futureCount = 0;
+    [...groups.keys()].sort().forEach((k) => {
+      const list = groups.get(k);
+      if (k !== todayK && !list.length) return;
+      futureCount += list.length;
+      const d = new Date(k + 'T12:00:00');
+      const label = k === todayK ? T.today : k === tomorrowK ? T.tomorrow : d.toLocaleDateString(locale, { weekday: 'long' });
+      const sub = d.toLocaleDateString(locale, { day: 'numeric', month: 'long' });
+      html += '<div class="group"><h3>' + esc(label) + '<span>' + esc(sub) + '</span></h3>';
+      if (!list.length) html += '<div class="empty">' + T.none + '</div>';
+      list.forEach((e) => {
+        const s = new Date(e.start), en = new Date(e.end);
+        const p = parseTitle(e.title);
+        const past = en <= now;
+        const live = s <= now && en > now && !e.allDay;
+        let badge = '';
+        if (live) badge = '<span class="badge live">' + T.now + '</span>';
+        else if (!past && !nextFound && !e.allDay && s > now) {
+          nextFound = true;
+          const mins = Math.round((s - now) / 60000);
+          if (mins <= 120) badge = '<span class="badge">' + T.inMin.replace('{n}', mins) + '</span>';
+        }
+        const time = e.allDay ? '<div class="t">' + T.allDay + '</div>' : '<div class="t">' + esc(fmtTime(s)) + '<small>' + esc(fmtTime(en)) + '</small></div>';
+        html += '<div class="ev' + (e.color === 'rose' ? ' rose' : '') + (past && k === todayK ? ' past' : '') + '">' + time + '<div class="bar"></div>' +
+          '<div><div class="who">' + esc(p.who) + '</div>' + (p.svc ? '<div class="svc">' + esc(p.svc) + '</div>' : '') + '</div>' + badge + '</div>';
+      });
+      html += '</div>';
+    });
+    if (!futureCount && groups.size <= 1) html += '<div class="empty">' + T.noneAll + '</div>';
+    $('agenda').innerHTML = html;
+  }
+
+  // ---------- Weather ----------
+  const WMO = (code, day) => {
+    if (code === 0) return [day ? '☀️' : '🌙', { it: 'Sereno', en: 'Clear' }];
+    if (code <= 2) return [day ? '🌤️' : '☁️', { it: 'Poco nuvoloso', en: 'Partly cloudy' }];
+    if (code === 3) return ['☁️', { it: 'Nuvoloso', en: 'Overcast' }];
+    if (code <= 48) return ['🌫️', { it: 'Nebbia', en: 'Fog' }];
+    if (code <= 57) return ['🌦️', { it: 'Pioviggine', en: 'Drizzle' }];
+    if (code <= 67) return ['🌧️', { it: 'Pioggia', en: 'Rain' }];
+    if (code <= 77) return ['❄️', { it: 'Neve', en: 'Snow' }];
+    if (code <= 82) return ['🌧️', { it: 'Rovesci', en: 'Showers' }];
+    if (code <= 86) return ['🌨️', { it: 'Rovesci di neve', en: 'Snow showers' }];
+    return ['⛈️', { it: 'Temporale', en: 'Thunderstorm' }];
+  };
+  async function loadWeather() {
+    const u = 'https://api.open-meteo.com/v1/forecast?latitude=' + CFG.lat + '&longitude=' + CFG.lon +
+      '&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max' +
+      '&temperature_unit=' + (CFG.units === 'c' ? 'celsius' : 'fahrenheit') + '&wind_speed_unit=' + (CFG.units === 'c' ? 'kmh' : 'mph') +
+      '&timezone=' + encodeURIComponent(CFG.tz) + '&forecast_days=6';
+    try {
+      const r = await fetch(u, { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      weather = await r.json();
+    } catch (e) { /* keep last data */ }
+    renderWeather();
+  }
+  function renderWeather() {
+    if (!weather) return;
+    const c = weather.current, dly = weather.daily;
+    const [ico, desc] = WMO(c.weather_code, c.is_day);
+    const lang = CFG.lang === 'en' ? 'en' : 'it';
+    const windU = CFG.units === 'c' ? 'km/h' : 'mph';
+    $('now').innerHTML = '<div class="ico">' + ico + '</div><div><div class="temp">' + Math.round(c.temperature_2m) + '<span class="u">°' + CFG.units.toUpperCase() + '</span></div>' +
+      '<div class="desc"><strong>' + desc[lang] + '</strong>' + T.feels + ' ' + Math.round(c.apparent_temperature) + '° · ' +
+      Math.round(dly.temperature_2m_max[0]) + '° / ' + Math.round(dly.temperature_2m_min[0]) + '°<br>' +
+      T.wind + ' ' + Math.round(c.wind_speed_10m) + ' ' + windU + ' · ' + T.hum + ' ' + Math.round(c.relative_humidity_2m) + '%</div></div>';
+    let html = '';
+    for (let i = 1; i <= 5 && i < dly.time.length; i++) {
+      const d = new Date(dly.time[i] + 'T12:00:00');
+      const pp = dly.precipitation_probability_max ? dly.precipitation_probability_max[i] : null;
+      html += '<div class="fc"><div class="wd">' + esc(d.toLocaleDateString(locale, { weekday: 'short' }).replace('.', '')) + '</div>' +
+        '<div class="ico">' + WMO(dly.weather_code[i], 1)[0] + '</div>' +
+        '<div class="hl">' + Math.round(dly.temperature_2m_max[i]) + '°<span>' + Math.round(dly.temperature_2m_min[i]) + '°</span></div>' +
+        '<div class="pp">' + (pp != null && pp >= 20 ? '💧 ' + pp + '%' : '') + '</div></div>';
+    }
+    $('forecast').innerHTML = html;
+  }
+
+  // ---------- Calendar ----------
+  function demoEvents() {
+    const now0 = new Date();
+    const off = new Date(now0.toLocaleString('en-US', { timeZone: CFG.tz })) - new Date(now0.toLocaleString('en-US', { timeZone: 'UTC' }));
+    const base = new Date(Date.parse(dayKey(now0) + 'T00:00:00Z') - off);
+    const at = (dayOff, h, m, dur) => { const s = new Date(base.getTime() + dayOff * 86400000 + (h * 60 + m) * 60000); return [s.toISOString(), new Date(s.getTime() + dur * 60000).toISOString()]; };
+    const mk = (d, h, m, dur, title, color) => { const [s, e] = at(d, h, m, dur); return { title, start: s, end: e, allDay: false, color: color || 'gold' }; };
+    return [
+      mk(0, 10, 0, 90, 'Mayller Bridal - Wedding Dress - Giulia R.'),
+      mk(0, 13, 30, 30, 'Mayller Bridal - Alteration - Maria L.'),
+      mk(0, 16, 0, 30, 'Ritiro abito - Sofia B.', 'rose'),
+      mk(1, 11, 0, 30, 'Alteration / Sartoria — Grace F.'),
+      mk(2, 11, 0, 30, 'Mayller Bridal - Alteration - Adriana L.'),
+      mk(3, 12, 30, 30, 'Mayller Bridal - Alteration - Kristy D.'),
+      mk(3, 16, 0, 90, 'Mayller Bridal - Wedding Dress - Jade A.'),
+      mk(4, 15, 0, 60, 'Mayller Bridal - Tuxedo - Marco P.'),
+      mk(5, 10, 0, 30, 'Consegna abito - Laura T.', 'rose'),
+    ];
+  }
+  async function loadCalendar() {
+    if (demo) { events = demoEvents(); calOk = true; }
+    else {
+      try {
+        const r = await fetch(CFG.cal, { cache: 'no-store', redirect: 'follow' });
+        if (!r.ok) throw new Error(r.status);
+        const data = await r.json();
+        events = (data.events || []).map((e) => Object.assign({}, e, { start: e.start, end: e.end }));
+        calOk = true;
+        localStorage.setItem('tvdash_events', JSON.stringify(events));
+      } catch (e) {
+        calOk = false;
+        if (!events.length) { try { events = JSON.parse(localStorage.getItem('tvdash_events') || '[]'); } catch (_) {} }
+      }
+    }
+    renderAgenda(); renderWeek(); renderStatus();
+  }
+  function renderStatus() {
+    const s = $('status');
+    if (demo) { s.textContent = T.demo; s.className = 'status'; }
+    else if (!calOk) { s.textContent = '⚠ ' + T.offline; s.className = 'status warn'; }
+    else { s.textContent = ''; }
+  }
+
+  // ---------- OLED care: small drift + night dimming ----------
+  function drift() {
+    const x = Math.round((Math.random() - 0.5) * 24), y = Math.round((Math.random() - 0.5) * 16);
+    const h = parseInt(new Date().toLocaleTimeString('en-US', { hour: 'numeric', hour12: false, timeZone: CFG.tz }), 10);
+    const app = $('app');
+    app.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    app.style.opacity = (h >= 22 || h < 6) ? '0.55' : '1';
+  }
+
+  // ---------- Start ----------
+  renderClock(); drift();
+  loadCalendar(); loadWeather();
+  setInterval(() => { renderClock(); }, 1000);
+  setInterval(() => { renderAgenda(); renderWeek(); }, 60 * 1000);
+  setInterval(loadCalendar, 5 * 60 * 1000);
+  setInterval(loadWeather, 20 * 60 * 1000);
+  setInterval(drift, 3 * 60 * 1000);
+  setTimeout(() => location.reload(), 6 * 60 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
