@@ -16,7 +16,7 @@ export const FAQ: FaqItem[] = [
   },
   {
     q: 'What are your opening hours?',
-    a: 'Monday to Friday 10:00 AM to 6:00 PM, Saturday 10:00 AM to 2:00 PM (last Saturday appointment starts at 2:00 PM), closed on Sunday. All times are Eastern Time. On Christmas Eve (December 24, 2026) we are open 10:00 AM to 1:00 PM only; we are closed on Christmas Day and New Year\'s Day.',
+    a: 'Monday to Friday 10:00 AM to 6:00 PM, Saturday 10:00 AM to 2:00 PM (last Saturday appointment starts at 2:00 PM), closed on Sunday. All times are Eastern Time. We are closed on New Year\'s Day (January 1, 2027).',
   },
   {
     q: 'Do I need an appointment?',
